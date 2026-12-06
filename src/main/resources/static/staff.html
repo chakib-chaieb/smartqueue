@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartQueue – Espace guichet</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page" id="root"></main>
+<script src="common.js"></script>
+<script src="auth.js"></script>
+<script>
+SQ.header('staff');
+const root = document.getElementById('root');
+const $ = id => document.getElementById(id);
+
+function showAuth() {
+  SQ.authView(root, {
+    title: 'Espace guichet', subtitle: 'Appelez le prochain client et suivez votre file en direct.',
+    perks: [['📣', 'Appel du suivant en un clic'], ['⚡', 'File mise à jour en temps réel'], ['✅', 'Suivi : en cours, terminé, absent']],
+    register: false, role: 'EMPLOYEE', onDone: start });
+}
+
+async function start() {
+  try { SQ.user = await SQ.api('GET', '/auth/me'); } catch (e) { return showAuth(); }
+  if (SQ.user.role !== 'EMPLOYEE') { SQ.toast('Cet espace est réservé aux employés.'); SQ.forget(); return showAuth(); }
+  SQ.showUser();
+  root.innerHTML = `
+    <div id="meta" class="counter-meta"></div>
+    <div class="grid cols-3">
+      <section id="serving"></section>
+      <aside class="card"><div class="section-title"><h2>File d'attente</h2><span id="qcount" class="chip WAITING"></span></div><div class="list" id="queue"></div></aside>
+    </div>`;
+  refresh(); SQ.connect(() => refresh());
+}
+
+async function refresh() {
+  try {
+    const c = await SQ.api('GET', '/counter/me');
+    const q = await SQ.api('GET', '/counter/queue');
+    renderMeta(c); renderServing(c); renderQueue(q);
+  } catch (e) { $('serving').textContent = e.message; }
+}
+
+function renderMeta(c) {
+  const m = $('meta'); m.textContent = '';
+  [c.name, c.serviceName, c.status === 'ACTIVE' ? 'Guichet ouvert' : 'Guichet fermé'].forEach(t => m.append(SQ.el('span', t, 'pill')));
+}
+
+function renderServing(c) {
+  const s = $('serving'); s.textContent = '';
+  const box = SQ.el('div', undefined, 'serving');
+  const t = c.currentTicket;
+  box.append(SQ.el('div', t ? 'Client en cours' : 'Guichet libre', 'lbl'));
+  const act = SQ.el('div', undefined, 'actions');
+  if (t) {
+    box.append(SQ.el('div', t.ticketNumber, 'num'), SQ.chip(t.status));
+    if (t.status === 'CALLED') {
+      act.append(SQ.button('Commencer le traitement', async () => { await SQ.api('POST', '/counter/tickets/' + t.id + '/start'); refresh(); }, 'green lg'),
+                 SQ.button('Client absent', async () => { await SQ.api('POST', '/counter/tickets/' + t.id + '/no-show'); SQ.toast('Ticket marqué absent', 'info'); refresh(); }, 'amber lg'));
+    } else {
+      act.append(SQ.button('Terminer', async () => { await SQ.api('POST', '/counter/tickets/' + t.id + '/complete'); SQ.toast('Ticket terminé', true); refresh(); }, 'green lg'));
+    }
+  } else {
+    box.append(SQ.el('div', c.waitingCount ? c.waitingCount + ' client(s) en attente' : 'Personne en attente', 'idle'));
+    act.append(SQ.button('Appeler le suivant', async () => { const n = await SQ.api('POST', '/counter/call-next'); SQ.toast('Appelé : ' + n.ticketNumber, true); refresh(); }, 'lg'));
+  }
+  box.append(act); s.append(box);
+}
+
+function renderQueue(q) {
+  const box = $('queue'); box.textContent = '';
+  $('qcount').textContent = q.length;
+  if (!q.length) { const e = SQ.el('div', undefined, 'empty'); e.innerHTML = '<div class="ico">🎉</div>'; e.append(SQ.el('b', 'File vide')); return box.append(e); }
+  q.forEach((e, i) => {
+    const r = SQ.el('div', undefined, 'row-item' + (i === 0 ? ' first' : ''));
+    const g = SQ.el('div', undefined, 'grow'); g.append(SQ.el('div', e.ticketNumber), SQ.el('div', 'Arrivé à ' + SQ.time(e.createdAt), 'muted small'));
+    r.append(SQ.el('span', e.position, 'q-pos'), g); if (i === 0) r.append(SQ.el('span', 'Suivant', 'chip CALLED')); box.append(r);
+  });
+}
+
+if (SQ.token) start(); else showAuth();
+</script>
+</body>
+</html>

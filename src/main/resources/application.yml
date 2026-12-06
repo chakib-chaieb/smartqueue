@@ -1,0 +1,23 @@
+server:
+  port: ${SMARTQUEUE_PORT:8080}
+
+spring:
+  application:
+    name: smartqueue
+  datasource:
+    url: ${SMARTQUEUE_DB_URL:jdbc:postgresql://localhost:5432/smartqueue}
+    username: ${SMARTQUEUE_DB_USER:smartqueue}
+    password: ${SMARTQUEUE_DB_PASSWORD}   # required, never committed
+  jpa:
+    hibernate:
+      ddl-auto: update                    # MVP: schema generated from entities
+    open-in-view: false
+
+smartqueue:
+  jwt:
+    secret: ${SMARTQUEUE_JWT_SECRET}      # required, at least 32 characters
+    expiration-minutes: 480
+  admin:                                  # optional: bootstrap first admin at startup
+    email: ${SMARTQUEUE_ADMIN_EMAIL:admin@smartqueue.local}
+    password: ${SMARTQUEUE_ADMIN_PASSWORD:}
+  default-avg-minutes: 5

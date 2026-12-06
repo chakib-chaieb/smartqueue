@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartQueue – Espace citoyen</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page" id="root"></main>
+<script src="common.js"></script>
+<script src="auth.js"></script>
+<script>
+SQ.header('client');
+const root = document.getElementById('root');
+const $ = id => document.getElementById(id);
+const ACTIVE = ['WAITING', 'CALLED', 'IN_PROGRESS'];
+
+function showAuth() {
+  SQ.authView(root, {
+    title: 'Fini les files d\'attente interminables', subtitle: 'Réservez votre ticket à distance et suivez votre tour en temps réel.',
+    perks: [['🎫', 'Ticket électronique en un clic'], ['⏱️', 'Position et temps d\'attente estimé'], ['🔔', 'Notification à l\'approche de votre tour']],
+    register: true, role: 'CLIENT', onDone: start });
+}
+
+async function start() {
+  try { SQ.user = await SQ.api('GET', '/auth/me'); } catch (e) { return showAuth(); }
+  if (SQ.user.role !== 'CLIENT') { SQ.toast('Cet espace est réservé aux citoyens.'); SQ.forget(); return showAuth(); }
+  SQ.showUser();
+  root.innerHTML = `
+    <div style="margin-bottom:22px"><h1 style="font-size:28px">Bonjour <span id="hello"></span></h1><div class="muted">Prenez un ticket et suivez votre tour en direct.</div></div>
+    <div class="grid cols-3">
+      <section class="stack">
+        <div><div class="section-title"><h2>Services disponibles</h2></div><div class="cards" id="services"></div></div>
+        <div><div class="section-title"><h2>Historique</h2></div><div class="list" id="history"></div></div>
+      </section>
+      <aside class="stack"><div id="active"></div>
+        <div class="card"><h3 style="margin-bottom:14px">Notifications</h3><ul class="timeline" id="notes"></ul></div></aside>
+    </div>`;
+  $('hello').textContent = SQ.user.fullName.split(' ')[0];
+  refresh();
+  SQ.connect(ev => { refresh(); if (ev.type === 'TICKET_UPDATED' && ev.message) SQ.toast(ev.message, 'info'); });
+}
+
+async function refresh() {
+  try {
+    const [services, tickets, notes] = await Promise.all([SQ.api('GET', '/services'), SQ.api('GET', '/tickets/me'), SQ.api('GET', '/notifications')]);
+    renderServices(services, tickets); renderActive(tickets); renderHistory(tickets); renderNotes(notes);
+  } catch (e) { SQ.toast(e.message); }
+}
+
+function renderServices(services, tickets) {
+  const box = $('services'); box.textContent = '';
+  const busy = new Set(tickets.filter(t => ACTIVE.includes(t.status)).map(t => t.serviceId));
+  if (!services.length) box.append(SQ.el('div', 'Aucun service pour le moment.', 'muted'));
+  services.forEach(s => {
+    const c = SQ.el('div', undefined, 'card service');
+    const head = SQ.el('div', undefined, 'head');
+    const info = SQ.el('div'); info.append(SQ.el('h3', s.name), SQ.el('div', s.description || 'Service de l\'établissement', 'muted small'));
+    head.append(SQ.el('div', s.name[0].toUpperCase(), 'icon'), info);
+    const stats = SQ.el('div', undefined, 'stats');
+    stats.append(SQ.el('span', s.waiting + ' en attente', 'stat'), SQ.el('span', '≈ ' + s.estimatedWaitMinutes + ' min', 'stat'));
+    const meter = SQ.el('div', undefined, 'meter'); const bar = SQ.el('i'); bar.style.width = Math.min(100, 8 + s.waiting * 12) + '%'; meter.append(bar);
+    c.append(head, stats, meter);
+    if (busy.has(s.id)) { const b = SQ.el('button', 'Déjà dans la file', 'btn sec block'); b.disabled = true; c.append(b); }
+    else c.append(SQ.button('Prendre un ticket', async () => { await SQ.api('POST', '/tickets', { serviceId: s.id }); SQ.toast('Votre ticket a été créé', true); refresh(); }, 'block'));
+    box.append(c);
+  });
+}
+
+function renderActive(tickets) {
+  const box = $('active'); box.textContent = '';
+  const t = tickets.find(x => ACTIVE.includes(x.status));
+  if (!t) {
+    const e = SQ.el('div', undefined, 'card empty'); e.innerHTML = '<div class="ico">🎫</div>';
+    e.append(SQ.el('b', 'Aucun ticket actif'), SQ.el('div', 'Choisissez un service pour prendre un ticket.', 'small'));
+    return box.append(e);
+  }
+  const tk = SQ.el('div', undefined, 'ticket');
+  const top = SQ.el('div', undefined, 'ticket-top');
+  top.append(SQ.el('div', 'Mon ticket', 'lbl'), SQ.el('div', t.ticketNumber, 'ticket-no'), SQ.chip(t.status));
+  const body = SQ.el('div', undefined, 'ticket-body');
+  body.append(SQ.el('div', t.serviceName, 'kv'));
+  if (t.status === 'WAITING') {
+    const dots = SQ.el('div', undefined, 'queue-dots'); const ahead = t.position - 1;
+    for (let i = 0; i < Math.min(ahead, 8); i++) dots.append(SQ.el('i'));
+    if (ahead > 8) dots.append(SQ.el('small', '+' + (ahead - 8), 'muted'));
+    dots.append(SQ.el('i', undefined, 'me'));
+    const kv1 = SQ.el('div', undefined, 'kv'); kv1.append(SQ.el('span', 'Position dans la file'), SQ.el('b', t.position + (t.position === 1 ? 'er' : 'e')));
+    const eta = SQ.el('div'); eta.append(SQ.el('div', 'Attente estimée', 'muted small'), SQ.el('div', '≈ ' + t.estimatedMinutes + ' min', 'big-eta'));
+    body.append(dots, kv1, eta);
+    body.append(SQ.button('Annuler mon ticket', async () => { await SQ.api('POST', '/tickets/' + t.id + '/cancel'); SQ.toast('Ticket annulé', 'info'); refresh(); }, 'danger block'));
+  } else {
+    const msg = t.status === 'CALLED' ? 'C\'est votre tour ! Rendez-vous au ' + t.counterName : 'Votre dossier est en cours de traitement (' + t.counterName + ')';
+    const m = SQ.el('div', msg, 'kv'); m.style.fontWeight = '700'; m.style.color = 'var(--primary)'; body.append(m);
+  }
+  tk.append(top, SQ.el('div', undefined, 'ticket-sep'), body);
+  box.append(tk);
+}
+
+function renderHistory(tickets) {
+  const box = $('history'); box.textContent = '';
+  const done = tickets.filter(t => !ACTIVE.includes(t.status));
+  if (!done.length) box.append(SQ.el('div', 'Pas encore d\'historique.', 'muted'));
+  done.slice(0, 8).forEach(t => {
+    const r = SQ.el('div', undefined, 'row-item');
+    const g = SQ.el('div', undefined, 'grow'); g.append(SQ.el('div', t.serviceName), SQ.el('div', SQ.fmt(t.createdAt), 'muted small'));
+    r.append(SQ.el('span', t.ticketNumber, 'no'), g, SQ.chip(t.status)); box.append(r);
+  });
+}
+
+function renderNotes(notes) {
+  const ul = $('notes'); ul.textContent = '';
+  if (!notes.length) ul.append(SQ.el('li', 'Aucune notification.', 'muted'));
+  notes.slice(0, 6).forEach(n => { const li = SQ.el('li'); const d = SQ.el('div', n.message); d.append(SQ.el('time', SQ.fmt(n.createdAt))); li.append(d); ul.append(li); });
+}
+
+if (SQ.token) start(); else showAuth();
+</script>
+</body>
+</html>

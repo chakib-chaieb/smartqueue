@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartQueue – Démonstration</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0b1020; color: #fff; font-family: "Segoe UI", system-ui, sans-serif; overflow: hidden; }
+  #top { height: 52px; display: flex; align-items: center; gap: 14px; padding: 0 22px; font-weight: 700; font-size: 18px; }
+  #top .logo { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #4f46e5, #7c3aed 60%, #06b6d4); display: grid; place-items: center; font-size: 13px; }
+  #top .lbl { padding: 5px 14px; border-radius: 999px; background: #1c2542; font-size: 15px; font-weight: 600; }
+  #stage { display: flex; gap: 14px; padding: 0 14px; height: calc(100vh - 52px - 124px); }
+  .pane { flex: 1; background: #fff; border-radius: 14px; overflow: hidden; box-shadow: 0 20px 50px rgba(0, 0, 0, .45); }
+  .pane iframe { width: 100%; height: 100%; border: 0; background: #f3f5fb; }
+  .pane.hidden { display: none; }
+  #caption { position: fixed; left: 0; right: 0; bottom: 0; height: 116px; display: flex; align-items: center; justify-content: center;
+             font-size: 31px; line-height: 1.25; text-align: center; padding: 0 90px; box-sizing: border-box; }
+  #caption span { background: rgba(0, 0, 0, .55); padding: 10px 26px; border-radius: 14px; }
+  #card { position: fixed; inset: 52px 14px 124px 14px; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+          background: linear-gradient(135deg, #4f46e5, #7c3aed 55%, #06b6d4 120%); border-radius: 14px; z-index: 5; text-align: center; padding: 0 80px; }
+  #card h1 { font-size: 78px; margin: 0; letter-spacing: -.02em; } #card p { font-size: 30px; margin: 0; opacity: .95; }
+  #card .logo2 { width: 92px; height: 92px; border-radius: 26px; background: rgba(255, 255, 255, .2); display: grid; place-items: center; font-size: 38px; font-weight: 800; }
+  #start { position: fixed; inset: 0; z-index: 9; background: #0b1020; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+  #start button { font-size: 26px; padding: 16px 38px; border-radius: 12px; border: 0; background: #4f46e5; color: #fff; cursor: pointer; font-weight: 700; }
+</style>
+</head>
+<body>
+<div id="start">
+  <h1>SmartQueue – Démonstration</h1>
+  <p>Plein écran (F11), puis lancez l'enregistreur si besoin, puis cliquez.</p>
+  <button id="go">▶ Lancer la démonstration</button>
+  <div id="count" style="font-size:48px"></div>
+</div>
+<div id="top"><span class="logo">SQ</span><span>SmartQueue</span><span class="lbl" id="lblL"></span><span class="lbl" id="lblR"></span></div>
+<div id="stage">
+  <div class="pane" id="paneL"><iframe id="fL" title="Espace de gauche"></iframe></div>
+  <div class="pane hidden" id="paneR"><iframe id="fR" title="Espace de droite"></iframe></div>
+</div>
+<div id="card"><div class="logo2">SQ</div><h1 id="cardT"></h1><p id="cardP1"></p><p id="cardP2"></p></div>
+<div id="caption"></div>
+<script src="demo.js"></script>
+</body>
+</html>

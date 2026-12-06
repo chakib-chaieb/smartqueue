@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartQueue – Administration</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main class="page" id="root"></main>
+<script src="common.js"></script>
+<script src="auth.js"></script>
+<script>
+SQ.header('admin');
+const root = document.getElementById('root');
+const $ = id => document.getElementById(id);
+const TABS = [['dash', 'Tableau de bord'], ['services', 'Services'], ['counters', 'Guichets'], ['users', 'Utilisateurs'], ['history', 'Historique']];
+let tab = 'dash', data = {};
+
+function showAuth() {
+  SQ.authView(root, {
+    title: 'Administration', subtitle: 'Supervisez les files, les guichets et l\'activité de l\'établissement.',
+    perks: [['📊', 'Statistiques et temps moyens'], ['🏢', 'Services, guichets et affectations'], ['👥', 'Gestion des comptes et des rôles']],
+    register: false, role: 'ADMIN', onDone: start });
+}
+
+async function start() {
+  try { SQ.user = await SQ.api('GET', '/auth/me'); } catch (e) { return showAuth(); }
+  if (SQ.user.role !== 'ADMIN') { SQ.toast('Cet espace est réservé aux administrateurs.'); SQ.forget(); return showAuth(); }
+  SQ.showUser();
+  root.innerHTML = '<div class="subtabs" id="subtabs"></div><div id="pane"></div>';
+  const st = $('subtabs');
+  TABS.forEach(([k, label]) => { const b = SQ.el('button', label); b.dataset.k = k; b.onclick = () => { tab = k; render(); }; st.append(b); });
+  await load(); SQ.connect(() => load());
+}
+
+async function load() {
+  try {
+    const [stats, services, counters, users, history] = await Promise.all([SQ.api('GET', '/admin/stats'), SQ.api('GET', '/admin/services'),
+      SQ.api('GET', '/admin/counters'), SQ.api('GET', '/admin/users'), SQ.api('GET', '/admin/tickets')]);
+    data = { stats, services, counters, users, history }; render();
+  } catch (e) { SQ.toast(e.message); }
+}
+
+function render() {
+  document.querySelectorAll('#subtabs button').forEach(b => b.classList.toggle('on', b.dataset.k === tab));
+  const pane = $('pane'); pane.textContent = '';
+  ({ dash, services, counters, users, history })[tab](pane);
+}
+
+const card = (title, ...kids) => { const c = SQ.el('div', undefined, 'card'); if (title) { const h = SQ.el('h2', title); h.style.marginBottom = '14px'; c.append(h); } c.append(...kids); return c; };
+function table(head, rows) {
+  const w = SQ.el('div', undefined, 'tbl-wrap'), t = document.createElement('table');
+  const h = t.createTHead().insertRow(); head.forEach(x => h.append(Object.assign(document.createElement('th'), { textContent: x })));
+  const b = t.createTBody();
+  rows.forEach(r => { const tr = b.insertRow(); r.forEach(c => { const td = tr.insertCell(); c instanceof Node ? td.append(c) : td.textContent = c ?? ''; }); });
+  w.append(t); return w;
+}
+const field = (id, label, type, ph) => { const f = SQ.el('div', undefined, 'field'); const l = SQ.el('label', label); l.htmlFor = id; const i = document.createElement('input'); i.id = id; i.type = type || 'text'; i.placeholder = ph || ''; f.append(l, i); return f; };
+const select = (id, label) => { const f = SQ.el('div', undefined, 'field'); const l = SQ.el('label', label); l.htmlFor = id; const s = document.createElement('select'); s.id = id; f.append(l, s); return f; };
+const activeChip = on => SQ.el('span', on ? 'Actif' : 'Inactif', 'chip ' + (on ? 'on' : 'off'));
+const mins = v => (Math.round(v * 10) / 10) + ' min';
+
+function dash(pane) {
+  const s = data.stats;
+  const kp = SQ.el('div', undefined, 'kpis');
+  [['Tickets au total', s.totalTickets, 'accent'], ['En attente', s.byStatus.WAITING], ['Terminés', s.byStatus.COMPLETED],
+   ['Attente moyenne', mins(s.avgWaitMinutes)], ['Traitement moyen', mins(s.avgProcessingMinutes)]].forEach(([t, v, c]) => {
+    const k = SQ.el('div', undefined, 'kpi ' + (c || '')); k.append(SQ.el('div', v, 'v'), SQ.el('div', t, 't')); kp.append(k); });
+  const bars = SQ.el('div', undefined, 'bars'); const max = Math.max(1, ...Object.values(s.byStatus));
+  Object.entries(s.byStatus).forEach(([k, v]) => {
+    const r = SQ.el('div', undefined, 'bar'), tr = SQ.el('div', undefined, 'track'), f = SQ.el('div', undefined, 'fill c-' + k); f.style.width = (v / max * 100) + '%'; tr.append(f);
+    r.append(SQ.el('span', SQ.STATUS[k]), tr, SQ.el('b', v)); bars.append(r); });
+  const per = SQ.el('div', undefined, 'cards');
+  s.services.forEach(x => {
+    const c = SQ.el('div', undefined, 'card service'); const h = SQ.el('div', undefined, 'head');
+    const i = SQ.el('div'); i.append(SQ.el('h3', x.name), SQ.el('div', x.waiting + ' en attente · ' + x.completed + '/' + x.total + ' terminés', 'muted small'));
+    h.append(SQ.el('div', x.name[0].toUpperCase(), 'icon'), i);
+    const m = SQ.el('div', undefined, 'meter'), b = SQ.el('i'); b.style.width = (x.total ? x.completed / x.total * 100 : 0) + '%'; m.append(b);
+    c.append(h, m, SQ.el('span', 'Durée moyenne : ' + mins(x.avgProcessingMinutes), 'stat')); per.append(c); });
+  const g = SQ.el('div', undefined, 'grid'); g.append(kp, card('Répartition des tickets', bars), per.children.length ? card('Par service', per) : card('Par service', SQ.el('div', 'Aucun service.', 'muted')));
+  pane.append(g);
+}
+
+function services(pane) {
+  const f = SQ.el('div', undefined, 'form-row');
+  f.append(field('sn', 'Nom du service', 'text', 'Ex. Renouvellement de carte'), field('sd', 'Description', 'text', 'Facultatif'),
+    SQ.button('Ajouter', async () => { await SQ.api('POST', '/admin/services', { name: $('sn').value, description: $('sd').value, active: true }); SQ.toast('Service ajouté', true); load(); }));
+  f.querySelector('.btn').id = 'addService';
+  const t = table(['Service', 'État', 'En attente', ''], data.services.map(x => [x.name, activeChip(x.active), x.waiting,
+    SQ.button(x.active ? 'Désactiver' : 'Activer', async () => { await SQ.api('PUT', '/admin/services/' + x.id, { name: x.name, description: x.description, active: !x.active }); load(); }, 'sec sm')]));
+  pane.append(card('Nouveau service', f), Object.assign(card('Services', t), { style: 'margin-top:18px' }));
+}
+
+function counters(pane) {
+  const f = SQ.el('div', undefined, 'form-row');
+  const cs = select('cs', 'Service'), ce = select('ce', 'Employé');
+  data.services.forEach(x => { const o = SQ.el('option', x.name); o.value = x.id; cs.querySelector('select').append(o); });
+  const none = SQ.el('option', '(aucun employé)'); none.value = ''; ce.querySelector('select').append(none);
+  data.users.filter(u => u.role === 'EMPLOYEE' && u.active).forEach(u => { const o = SQ.el('option', u.fullName); o.value = u.id; ce.querySelector('select').append(o); });
+  f.append(field('cn', 'Nom du guichet', 'text', 'Ex. Guichet 1'), cs, ce,
+    SQ.button('Ajouter', async () => { await SQ.api('POST', '/admin/counters', { name: $('cn').value, serviceId: +$('cs').value, employeeId: $('ce').value ? +$('ce').value : null }); SQ.toast('Guichet ajouté', true); load(); }));
+  f.querySelector('.btn').id = 'addCounter';
+  const t = table(['Guichet', 'Service', 'Employé', 'Statut', 'Ticket actuel'], data.counters.map(c => [c.name, c.serviceName, c.employeeName || '—',
+    activeChip(c.status === 'ACTIVE'), c.currentTicket ? c.currentTicket.ticketNumber + ' · ' + (SQ.STATUS[c.currentTicket.status]) : '—']));
+  pane.append(card('Nouveau guichet', f), Object.assign(card('Guichets', t), { style: 'margin-top:18px' }));
+}
+
+function users(pane) {
+  const f = SQ.el('div', undefined, 'form-row');
+  const role = select('ur', 'Rôle'); ['EMPLOYEE', 'ADMIN', 'CLIENT'].forEach(r => role.querySelector('select').append(SQ.el('option', r)));
+  f.append(field('un', 'Nom complet'), field('ue', 'E-mail', 'email'), field('up', 'Mot de passe (8+)', 'password'), role,
+    SQ.button('Créer', async () => { await SQ.api('POST', '/admin/users', { fullName: $('un').value, email: $('ue').value, password: $('up').value, role: $('ur').value }); SQ.toast('Compte créé', true); load(); }));
+  f.querySelector('.btn').id = 'addUser';
+  const t = table(['Utilisateur', 'E-mail', 'Rôle', 'État', ''], data.users.map(u => {
+    const who = SQ.el('div', undefined, 'userchip'); who.append(SQ.el('span', SQ.initials(u.fullName), 'avatar'), SQ.el('span', u.fullName));
+    return [who, u.email, u.role, activeChip(u.active), SQ.button(u.active ? 'Désactiver' : 'Activer', async () => { await SQ.api('PUT', '/admin/users/' + u.id + '/active', { active: !u.active }); load(); }, 'sec sm')]; }));
+  pane.append(card('Nouveau compte', f), Object.assign(card('Utilisateurs', t), { style: 'margin-top:18px' }));
+}
+
+function history(pane) {
+  pane.append(card('Historique des tickets (200 derniers)', table(['N°', 'Service', 'Statut', 'Guichet', 'Créé', 'Appelé', 'Fin'],
+    data.history.map(t => [t.ticketNumber, t.serviceName, SQ.chip(t.status), t.counterName || '—', SQ.fmt(t.createdAt), SQ.fmt(t.calledAt), SQ.fmt(t.completedAt)]))));
+}
+
+if (SQ.token) start(); else showAuth();
+</script>
+</body>
+</html>

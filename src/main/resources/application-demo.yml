@@ -1,0 +1,22 @@
+# Demo profile (needs H2 on the classpath: use run-demo.cmd). Test-only credentials, never use in production.
+server:
+  port: 8090
+
+spring:
+  datasource:
+    url: jdbc:h2:mem:sqdemo;MODE=PostgreSQL;DB_CLOSE_DELAY=-1
+    username: sa
+    password: demo
+  jpa:
+    hibernate:
+      ddl-auto: create-drop
+    open-in-view: false
+
+smartqueue:
+  jwt:
+    secret: demo-only-secret-demo-only-secret-1234567890
+    expiration-minutes: 120
+  admin:
+    email: admin@test.local
+    password: AdminPass123
+  default-avg-minutes: 5

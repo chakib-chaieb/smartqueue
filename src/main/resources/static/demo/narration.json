@@ -1,0 +1,21 @@
+{
+  "s01": "Bienvenue dans SmartQueue, une application web qui modernise la gestion des files d'attente. Voici une démonstration complète.",
+  "s02": "Nous commençons par l'administrateur, qui se connecte à son espace sécurisé.",
+  "s03": "Voici son tableau de bord. Pour l'instant, aucun ticket n'a encore été créé.",
+  "s04": "Il crée un premier service : le renouvellement de la carte d'identité.",
+  "s05": "Puis il ajoute un compte employé, qui travaillera au guichet.",
+  "s06": "Il crée ensuite un guichet, rattaché à ce service et à cet employé.",
+  "s07": "Côté citoyen, Ahmed crée son compte. Il reçoit automatiquement un jeton de sécurité JWT.",
+  "s08": "De son côté, l'employé se connecte à son espace guichet.",
+  "s09": "Ahmed choisit le service et prend un ticket : il voit son numéro, sa position et le temps d'attente estimé.",
+  "s10": "Grâce au WebSocket, la file de l'employé se met à jour instantanément, sans rafraîchir la page.",
+  "s11": "Leila s'inscrit à son tour et prend un ticket. Elle est deuxième dans la file.",
+  "s12": "L'employé appelle le suivant. Ahmed est prévenu immédiatement, en temps réel.",
+  "s13": "Le traitement commence, puis l'employé le termine. Le statut change à chaque étape.",
+  "s14": "Leila passe en tête de file et reçoit une notification : son tour approche. Elle peut aussi annuler son ticket tant qu'il est en attente.",
+  "s15": "Les rôles sont contrôlés côté serveur : un citoyen n'a pas accès à l'espace d'administration.",
+  "s16": "De retour chez l'administrateur : le tableau de bord affiche les statistiques et les temps moyens d'attente et de traitement.",
+  "s17": "L'historique permet de suivre chaque ticket, de sa création jusqu'à sa fin.",
+  "s18": "Côté fiabilité, neuf tests automatisés valident le cycle de vie, la sécurité et le temps réel. Dix clients simultanés obtiennent dix numéros distincts.",
+  "s19": "SmartQueue : Spring Boot, PostgreSQL, REST, WebSocket et JWT. Merci de votre attention."
+}
