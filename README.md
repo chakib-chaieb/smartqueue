@@ -10,7 +10,11 @@ Système distribué de gestion des files d'attente — Spring Boot 3 (Java 17), 
 4. Admin : créer un service, un employé, puis un guichet (service + employé). Les clients s'inscrivent eux-mêmes.
 
 ## Architecture
+![Architecture de SmartQueue](docs/architecture.png)
+
 `api` (REST) / `realtime` (WebSocket `/ws?token=`) → `service` (Auth, Ticket, Queue, Stats, Notification, Admin) → `repo` (Spring Data JPA) → PostgreSQL. Le schéma est généré par Hibernate (`ddl-auto=update`, adapté au MVP).
+
+**Documentation complète : [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)** : vue d'ensemble, couches, modèle de données, cycle de vie d'un ticket, diagrammes de séquence, accès simultanés, temps réel, sécurité, choix techniques, déploiement et limites.
 
 ## API (en-tête `Authorization: Bearer <jwt>`)
 | Rôle | Endpoints |

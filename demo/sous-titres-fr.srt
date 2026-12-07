@@ -1,75 +1,75 @@
 1
-00:00:00,647 --> 00:00:11,457
+00:00:00,892 --> 00:00:11,732
 Bienvenue dans SmartQueue, une application web qui modernise la gestion des files d'attente. Voici une démonstration complète.
 
 2
-00:00:11,537 --> 00:00:18,462
+00:00:11,812 --> 00:00:18,734
 Nous commençons par l'administrateur, qui se connecte à son espace sécurisé.
 
 3
-00:00:18,542 --> 00:00:25,529
+00:00:18,814 --> 00:00:25,803
 Voici son tableau de bord. Pour l'instant, aucun ticket n'a encore été créé.
 
 4
-00:00:25,609 --> 00:00:32,542
+00:00:25,883 --> 00:00:32,809
 Il crée un premier service : le renouvellement de la carte d'identité.
 
 5
-00:00:32,622 --> 00:00:39,546
+00:00:32,889 --> 00:00:39,811
 Puis il ajoute un compte employé, qui travaillera au guichet.
 
 6
-00:00:39,626 --> 00:00:49,128
+00:00:39,891 --> 00:00:49,404
 Il crée ensuite un guichet, rattaché à ce service et à cet employé.
 
 7
-00:00:49,208 --> 00:00:58,130
+00:00:49,484 --> 00:00:58,420
 Côté citoyen, Ahmed crée son compte. Il reçoit automatiquement un jeton de sécurité JWT.
 
 8
-00:00:58,210 --> 00:01:04,631
+00:00:58,500 --> 00:01:04,931
 De son côté, l'employé se connecte à son espace guichet.
 
 9
-00:01:04,711 --> 00:01:13,632
+00:01:05,011 --> 00:01:13,936
 Ahmed choisit le service et prend un ticket : il voit son numéro, sa position et le temps d'attente estimé.
 
 10
-00:01:13,712 --> 00:01:22,056
+00:01:14,016 --> 00:01:22,335
 Grâce au WebSocket, la file de l'employé se met à jour instantanément, sans rafraîchir la page.
 
 11
-00:01:22,136 --> 00:01:33,355
+00:01:22,415 --> 00:01:34,353
 Leila s'inscrit à son tour et prend un ticket. Elle est deuxième dans la file.
 
 12
-00:01:33,435 --> 00:01:41,865
+00:01:34,433 --> 00:01:42,853
 L'employé appelle le suivant. Ahmed est prévenu immédiatement, en temps réel.
 
 13
-00:01:41,945 --> 00:01:52,164
+00:01:42,933 --> 00:01:53,215
 Le traitement commence, puis l'employé le termine. Le statut change à chaque étape.
 
 14
-00:01:52,244 --> 00:02:04,165
+00:01:53,295 --> 00:02:05,217
 Leila passe en tête de file et reçoit une notification : son tour approche. Elle peut aussi annuler son ticket tant qu'il est en attente.
 
 15
-00:02:04,245 --> 00:02:12,412
+00:02:05,297 --> 00:02:13,465
 Les rôles sont contrôlés côté serveur : un citoyen n'a pas accès à l'espace d'administration.
 
 16
-00:02:12,492 --> 00:02:24,415
+00:02:13,545 --> 00:02:25,469
 De retour chez l'administrateur : le tableau de bord affiche les statistiques et les temps moyens d'attente et de traitement.
 
 17
-00:02:24,495 --> 00:02:31,919
+00:02:25,549 --> 00:02:32,970
 L'historique permet de suivre chaque ticket, de sa création jusqu'à sa fin.
 
 18
-00:02:31,999 --> 00:02:43,632
+00:02:33,050 --> 00:02:44,673
 Côté fiabilité, neuf tests automatisés valident le cycle de vie, la sécurité et le temps réel. Dix clients simultanés obtiennent dix numéros distincts.
 
 19
-00:02:43,712 --> 00:02:53,634
+00:02:44,753 --> 00:02:54,675
 SmartQueue : Spring Boot, PostgreSQL, REST, WebSocket et JWT. Merci de votre attention.

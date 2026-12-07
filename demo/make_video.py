@@ -98,6 +98,9 @@ def main():
         page.wait_for_timeout(1500)
         cdp.send('Page.stopScreencast')
         browser.close()
+    # Screencast timestamps can jump backwards by a few milliseconds: put the frames in chronological order,
+    # otherwise the frame durations add up to more than the real recording time (voice would drift ahead of the picture).
+    frames.sort(key=lambda f: f[0])
     first_ts, last_ts = frames[0][0], frames[-1][0]
     offset = t0 - first_ts                       # video time zero = first captured frame
     video_len = last_ts - first_ts + 1.0

@@ -7,3 +7,4 @@ target/
 *.log
 demo/build/
 /*.mp4
+/*.pptx
